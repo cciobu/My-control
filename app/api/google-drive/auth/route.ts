@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server";
+import { createServerClientForApp } from "@/lib/supabase/server";
 import { googleDriveConfig } from "@/lib/google-drive";
 
 export async function GET(request: Request) {
   try {
+    const supabase = await createServerClientForApp();
+    if (!supabase) return NextResponse.redirect(new URL("/login", request.url));
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return NextResponse.redirect(new URL("/login", request.url));
+
+    const { data: membership } = await supabase.from("organization_members")
+      .select("organization_id").eq("user_id", auth.user.id).eq("role", "owner").limit(1).maybeSingle();
+    if (!membership) return NextResponse.redirect(new URL("/settings?google_drive=workspace_missing", request.url));
+
     const { clientId, redirectUri } = googleDriveConfig();
     const state = crypto.randomUUID();
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -15,7 +25,7 @@ export async function GET(request: Request) {
     url.searchParams.set("state", state);
 
     const response = NextResponse.redirect(url);
-    response.cookies.set("google_drive_oauth_state", state, {
+    response.cookies.set("google_drive_oauth_state", `${state}:${auth.user.id}`, {
       httpOnly: true,
       sameSite: "lax",
       secure: request.url.startsWith("https://"),

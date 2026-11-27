@@ -14,7 +14,7 @@ export async function GET() {
     .eq("user_id", auth.user.id)
     .eq("role", "owner")
     .limit(1)
-    .single();
+    .maybeSingle();
   if (!membership) return NextResponse.json({ connected: false });
 
   const { data } = await supabase

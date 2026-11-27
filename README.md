@@ -9,7 +9,7 @@ MY CONTROL is a responsive personal and business management application built wi
    npm install
    ```
 2. Create `.env.local` from `.env.example` and add your Supabase project URL and anon key.
-3. Apply `supabase/migrations/202611170001_initial_schema.sql` in the Supabase SQL Editor.
+3. Apply the SQL migrations in `supabase/migrations/` in filename order in the Supabase SQL Editor. The latest migration provisions a private workspace for every new user and any existing user without one.
 4. Start the app:
    ```bash
    npm run dev
@@ -18,13 +18,13 @@ MY CONTROL is a responsive personal and business management application built wi
 
 ## Supabase
 
-Create a Supabase project, enable email/password authentication, and apply the migration. The migration creates the organizations, profiles, memberships, accounts, transactions, clients, projects, goals, planning, tasks, and documents structure.
+Create a Supabase project, enable email/password sign-ups (and configure email confirmation if desired), and apply all migrations. New users can create an account from the login screen. Each user gets a private workspace, and their Google Drive connection and app data are isolated from other users.
 
 Before production use, verify RLS for every table. Personal records are restricted to owner roles; business records are shared with organization members according to role.
 
 ## Google Drive
 
-Google Drive stores application records and uploaded document references.
+Google Drive stores application records in a separate Google Sheets spreadsheet for each section. Each user authorizes their own Google account; spreadsheets are created in that account's private Drive folder and can be downloaded in Excel format.
 
 1. Create an OAuth 2.0 Web application in Google Cloud Console.
 2. Enable the Google Drive API.

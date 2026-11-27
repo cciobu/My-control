@@ -274,7 +274,7 @@ export default function ModulePage() {
           </div>
           <div className="card settings-card">
             <h2>Google Drive</h2>
-            <p className="settings-description">MY CONTROL creează în Google Drive dosarul „MY CONTROL - Baza de date” și câte un fișier Google Sheets pentru fiecare secțiune.</p>
+            <p className="settings-description">Conectează contul tău Google. MY CONTROL salvează datele doar în Drive-ul conectat la profilul tău, într-un fișier Google Sheets pentru fiecare secțiune. Fișierele se pot descărca și în format Excel.</p>
             {driveStatus?.connected ? (
               <>
                 <p className="settings-description">Conectat: {driveStatus.email ?? "cont Google"}</p>

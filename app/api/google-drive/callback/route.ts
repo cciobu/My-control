@@ -5,7 +5,7 @@ import { googleDriveConfig } from "@/lib/google-drive";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
-  const cookieState = request.cookies.get("google_drive_oauth_state")?.value;
+  const [cookieState, oauthUserId] = (request.cookies.get("google_drive_oauth_state")?.value ?? "").split(":");
 
   if (!code || !state || state !== cookieState) {
     return NextResponse.redirect(new URL("/settings?google_drive=invalid", request.url));
@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
 
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return NextResponse.redirect(new URL("/login", request.url));
+    if (auth.user.id !== oauthUserId) return NextResponse.redirect(new URL("/settings?google_drive=invalid", request.url));
 
     const { data: membership, error: membershipError } = await supabase
       .from("organization_members")
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
       .eq("user_id", auth.user.id)
       .eq("role", "owner")
       .limit(1)
-      .single();
+      .maybeSingle();
     if (membershipError || !membership) throw new Error("Owner organisation could not be found");
 
     const { clientId, clientSecret, redirectUri } = googleDriveConfig();
@@ -42,6 +43,13 @@ export async function GET(request: NextRequest) {
     const tokens = await tokenResponse.json();
     if (!tokenResponse.ok) throw new Error(tokens.error_description || "Google authorization failed");
 
+    const googleProfileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    if (!googleProfileResponse.ok) throw new Error("Nu am putut identifica adresa contului Google conectat.");
+    const googleProfile = await googleProfileResponse.json();
+    if (!googleProfile.email) throw new Error("Google nu a returnat adresa contului conectat.");
+
     const expiresAt = new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000).toISOString();
     const { data: previousIntegration } = await supabase.from("google_integrations")
       .select("refresh_token").eq("organization_id", membership.organization_id).maybeSingle();
@@ -53,7 +61,7 @@ export async function GET(request: NextRequest) {
         refresh_token: tokens.refresh_token ?? previousIntegration?.refresh_token,
         access_token: tokens.access_token,
         access_token_expires_at: expiresAt,
-        google_email: auth.user.email,
+        google_email: googleProfile.email ?? null,
       }, { onConflict: "organization_id" });
     if (error) throw error;
 

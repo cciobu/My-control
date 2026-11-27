@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     .eq("user_id", auth.user.id)
     .eq("role", "owner")
     .limit(1)
-    .single();
+    .maybeSingle();
   if (!membership) return NextResponse.json({ error: "Owner organisation not found" }, { status: 404 });
 
   const { error } = await supabase
