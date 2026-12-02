@@ -9,8 +9,12 @@ export async function GET(request: Request) {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return NextResponse.redirect(new URL("/login", request.url));
 
-    const { data: membership } = await supabase.from("organization_members")
+    const { data: membership, error: membershipError } = await supabase.from("organization_members")
       .select("organization_id").eq("user_id", auth.user.id).eq("role", "owner").limit(1).maybeSingle();
+    if (membershipError) {
+      console.error("Google Drive OAuth could not read organization membership:", membershipError);
+      return NextResponse.redirect(new URL("/settings?google_drive=workspace_check_failed", request.url));
+    }
     if (!membership) return NextResponse.redirect(new URL("/settings?google_drive=workspace_missing", request.url));
 
     const { clientId, redirectUri } = googleDriveConfig();

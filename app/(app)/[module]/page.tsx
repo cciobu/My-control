@@ -141,7 +141,7 @@ export default function ModulePage() {
   const params = useParams<{ module: string }>();
   const searchParams = useSearchParams();
   const config = modules[params.module] ?? modules.personal;
-  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null; configured: boolean; workspace: boolean } | null>(null);
+  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null; configured: boolean; workspace: boolean; authenticated?: boolean; authEmail?: string | null; membershipCheckFailed?: boolean } | null>(null);
   const [driveNotice, setDriveNotice] = useState<string | null>(null);
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [recordModal, setRecordModal] = useState(false);
@@ -188,9 +188,9 @@ export default function ModulePage() {
       .then((status) => {
         setDriveStatus(status);
         if (status.configured && driveResult === "not_configured") setDriveNotice(null);
-        if (status.workspace && driveResult === "workspace_missing") setDriveNotice(null);
+        if (status.workspace && ["workspace_missing", "workspace_check_failed"].includes(driveResult ?? "")) setDriveNotice(null);
       })
-      .catch(() => setDriveStatus({ connected: false, email: null, configured: false, workspace: false }));
+      .catch(() => setDriveStatus({ connected: false, email: null, configured: false, workspace: false, authenticated: false, authEmail: null }));
   }, [params.module, searchParams]);
 
   function saveRecord(event: React.FormEvent) {
@@ -296,6 +296,7 @@ export default function ModulePage() {
               <li>Revino în MY CONTROL și verifică adresa contului afișată aici.</li>
             </ol>
             {driveNotice && <p className="storage-notice" role="status">{driveNotice}</p>}
+            {driveStatus?.authEmail && <p className="settings-description">Cont MY CONTROL autentificat: {driveStatus.authEmail}</p>}
             {driveStatus?.connected ? (
               <>
                 <p className="settings-description">Conectat: {driveStatus.email ?? "cont Google"}</p>
@@ -307,9 +308,13 @@ export default function ModulePage() {
             ) : (
               <>
                 <p className="storage-notice" role="status">
-                  {driveStatus?.configured && !driveStatus.workspace
-                    ? "Spațiul de lucru nu este configurat. În Supabase rulează migrarea 202611270001_user_workspaces.sql după migrarea inițială, apoi reîncarcă pagina."
-                    : "Conectarea nu este activată încă de administratorul aplicației. După configurare, vei putea adăuga contul Google urmând pașii de mai sus."}
+                  {driveStatus?.membershipCheckFailed
+                    ? "Aplicația nu poate citi apartenența utilizatorului în organization_members. Verifică politica RLS și logurile serverului."
+                    : driveStatus?.authenticated === false
+                      ? "Sesiunea MY CONTROL nu este autentificată. Intră din nou în cont și reîncearcă."
+                      : driveStatus?.configured && !driveStatus.workspace
+                        ? `Spațiul de lucru nu este găsit pentru ${driveStatus.authEmail ?? "contul autentificat"}. Verifică dacă interogarea SQL a folosit exact același email. Dacă da, verifică migrarea în proiectul Supabase configurat în aplicație.`
+                        : "Conectarea nu este activată încă de administratorul aplicației. După configurare, vei putea adăuga contul Google urmând pașii de mai sus."}
                 </p>
                 <button className="button primary settings-action" type="button" disabled>
                   {driveStatus?.configured ? "Spațiu de lucru indisponibil" : "Google Drive indisponibil"}
