@@ -39,6 +39,7 @@ for each row execute function public.handle_new_my_control_user();
 -- Avoid a recursive RLS policy on organization_members and expose only the
 -- signed-in user's own membership rows to the application.
 drop policy if exists "members manage organization data" on public.organization_members;
+drop policy if exists "users read own organization membership" on public.organization_members;
 create policy "users read own organization membership" on public.organization_members
 for select using (user_id = (select auth.uid()));
 
