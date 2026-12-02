@@ -309,7 +309,7 @@ export default function ModulePage() {
               <>
                 <p className="storage-notice" role="status">
                   {driveStatus?.membershipCheckFailed
-                    ? "Aplicația nu poate citi apartenența utilizatorului în organization_members. Verifică politica RLS și logurile serverului."
+                    ? "Aplicația nu poate citi apartenența în organization_members. Rulează din nou migrarea actualizată 202611270001_user_workspaces.sql; aceasta configurează atât politica RLS, cât și permisiunile SELECT necesare."
                     : driveStatus?.authenticated === false
                       ? "Sesiunea MY CONTROL nu este autentificată. Intră din nou în cont și reîncearcă."
                       : driveStatus?.configured && !driveStatus.workspace

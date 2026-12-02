@@ -41,7 +41,35 @@ for each row execute function public.handle_new_my_control_user();
 drop policy if exists "members manage organization data" on public.organization_members;
 drop policy if exists "users read own organization membership" on public.organization_members;
 create policy "users read own organization membership" on public.organization_members
-for select using (user_id = (select auth.uid()));
+for select to authenticated using (user_id = (select auth.uid()));
+
+-- New Supabase projects may not grant Data API table privileges by default.
+-- These grants allow authenticated users to reach the tables; RLS still limits
+-- membership reads to the caller and integration access to its owner.
+grant usage on schema public to authenticated;
+grant select on table public.organization_members to authenticated;
+
+-- Keep integration writes scoped to the caller's own owner workspace.
+alter table public.google_integrations enable row level security;
+drop policy if exists "owners manage google integration" on public.google_integrations;
+create policy "owners manage google integration" on public.google_integrations
+for all to authenticated
+using (
+  owner_id = (select auth.uid())
+  and organization_id in (
+    select organization_id from public.organization_members
+    where user_id = (select auth.uid()) and role = 'owner'
+  )
+)
+with check (
+  owner_id = (select auth.uid())
+  and organization_id in (
+    select organization_id from public.organization_members
+    where user_id = (select auth.uid()) and role = 'owner'
+  )
+);
+
+grant select, insert, update, delete on table public.google_integrations to authenticated;
 
 -- Provision a private workspace for accounts that existed before this migration.
 do $$
