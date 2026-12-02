@@ -141,7 +141,7 @@ export default function ModulePage() {
   const params = useParams<{ module: string }>();
   const searchParams = useSearchParams();
   const config = modules[params.module] ?? modules.personal;
-  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null; configured: boolean } | null>(null);
+  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null; configured: boolean; workspace: boolean } | null>(null);
   const [driveNotice, setDriveNotice] = useState<string | null>(null);
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [recordModal, setRecordModal] = useState(false);
@@ -189,8 +189,9 @@ export default function ModulePage() {
       .then((status) => {
         setDriveStatus(status);
         if (status.configured && driveResult === "not_configured") setDriveNotice(null);
+        if (status.workspace && driveResult === "workspace_missing") setDriveNotice(null);
       })
-      .catch(() => setDriveStatus({ connected: false, email: null, configured: false }));
+      .catch(() => setDriveStatus({ connected: false, email: null, configured: false, workspace: false }));
   }, [params.module, searchParams]);
 
   function saveRecord(event: React.FormEvent) {
@@ -302,12 +303,18 @@ export default function ModulePage() {
                 <a className="button secondary settings-action" href="/api/google-drive/auth">Conectează alt cont Google</a>
                 <form action="/api/google-drive/disconnect" method="post"><button className="button secondary settings-action" type="submit">Deconectează</button></form>
               </>
-            ) : driveStatus?.configured ? (
+            ) : driveStatus?.configured && driveStatus.workspace ? (
               <a className="button primary settings-action" href="/api/google-drive/auth">Conectează Google Drive</a>
             ) : (
               <>
-                <p className="storage-notice" role="status">Conectarea nu este activată încă de administratorul aplicației. După configurare, vei putea adăuga contul Google urmând pașii de mai sus.</p>
-                <button className="button primary settings-action" type="button" disabled>Google Drive indisponibil</button>
+                <p className="storage-notice" role="status">
+                  {driveStatus?.configured && !driveStatus.workspace
+                    ? "Spațiul de lucru nu este configurat. În Supabase rulează migrarea 202611270001_user_workspaces.sql după migrarea inițială, apoi reîncarcă pagina."
+                    : "Conectarea nu este activată încă de administratorul aplicației. După configurare, vei putea adăuga contul Google urmând pașii de mai sus."}
+                </p>
+                <button className="button primary settings-action" type="button" disabled>
+                  {driveStatus?.configured ? "Spațiu de lucru indisponibil" : "Google Drive indisponibil"}
+                </button>
               </>
             )}
           </div>
