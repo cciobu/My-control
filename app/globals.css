@@ -24,7 +24,7 @@ button,a { -webkit-tap-highlight-color:transparent; }
 .page-subtitle { margin:7px 0 0; color:var(--muted); font-size:13px; }
 .eyebrow,.card-header span { color:#929a96; font-size:9px; font-weight:800; letter-spacing:.12em; margin:0; }
 .header-actions { display:flex; gap:8px; }
-.button { height:38px; border-radius:8px; border:1px solid transparent; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:12px; font-weight:700; cursor:pointer; }
+.button { height:38px; border-radius:8px; border:1px solid transparent; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:12px; font-weight:700; cursor:pointer; }.button:disabled{opacity:.55;cursor:not-allowed}
 .button.primary { background:var(--ink); color:white; } .button.secondary { background:white; border-color:var(--line); color:var(--ink); }
 .storage-notice { margin:-8px 0 16px; padding:10px 12px; border:1px solid #e9dfc6; border-radius:8px; background:#fbf8ef; color:#75663f; font-size:11px; line-height:1.5; }
 .filter-row { display:flex; gap:8px; margin-bottom:16px; }

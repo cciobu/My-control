@@ -141,7 +141,7 @@ export default function ModulePage() {
   const params = useParams<{ module: string }>();
   const searchParams = useSearchParams();
   const config = modules[params.module] ?? modules.personal;
-  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null } | null>(null);
+  const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null; configured: boolean } | null>(null);
   const [driveNotice, setDriveNotice] = useState<string | null>(null);
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [recordModal, setRecordModal] = useState(false);
@@ -185,9 +185,9 @@ export default function ModulePage() {
     };
     setDriveNotice(driveResult ? notices[driveResult] ?? null : null);
     fetch("/api/google-drive/status")
-      .then((response) => response.ok ? response.json() : { connected: false, email: null })
+      .then((response) => response.ok ? response.json() : { connected: false, email: null, configured: false })
       .then(setDriveStatus)
-      .catch(() => setDriveStatus({ connected: false, email: null }));
+      .catch(() => setDriveStatus({ connected: false, email: null, configured: false }));
   }, [params.module, searchParams]);
 
   function saveRecord(event: React.FormEvent) {
@@ -299,7 +299,14 @@ export default function ModulePage() {
                 <a className="button secondary settings-action" href="/api/google-drive/auth">Conectează alt cont Google</a>
                 <form action="/api/google-drive/disconnect" method="post"><button className="button secondary settings-action" type="submit">Deconectează</button></form>
               </>
-            ) : <a className="button primary settings-action" href="/api/google-drive/auth">Conectează Google Drive</a>}
+            ) : driveStatus?.configured ? (
+              <a className="button primary settings-action" href="/api/google-drive/auth">Conectează Google Drive</a>
+            ) : (
+              <>
+                <p className="storage-notice" role="status">Conectarea nu este activată încă de administratorul aplicației. După configurare, vei putea adăuga contul Google urmând pașii de mai sus.</p>
+                <button className="button primary settings-action" type="button" disabled>Google Drive indisponibil</button>
+              </>
+            )}
           </div>
         </section>
       ) : (

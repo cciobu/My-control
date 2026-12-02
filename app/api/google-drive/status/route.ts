@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { createServerClientForApp } from "@/lib/supabase/server";
+import { isGoogleDriveConfigured } from "@/lib/google-drive";
 
 export async function GET() {
+  const configured = isGoogleDriveConfigured();
   const supabase = await createServerClientForApp();
-  if (!supabase) return NextResponse.json({ connected: false });
+  if (!supabase) return NextResponse.json({ connected: false, email: null, configured });
 
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ connected: false }, { status: 401 });
+  if (!auth.user) return NextResponse.json({ connected: false, email: null, configured }, { status: 401 });
 
   const { data: membership } = await supabase
     .from("organization_members")
@@ -15,7 +17,7 @@ export async function GET() {
     .eq("role", "owner")
     .limit(1)
     .maybeSingle();
-  if (!membership) return NextResponse.json({ connected: false });
+  if (!membership) return NextResponse.json({ connected: false, email: null, configured });
 
   const { data } = await supabase
     .from("google_integrations")
@@ -26,5 +28,6 @@ export async function GET() {
   return NextResponse.json({
     connected: Boolean(data?.access_token_expires_at),
     email: data?.google_email ?? null,
+    configured,
   });
 }
