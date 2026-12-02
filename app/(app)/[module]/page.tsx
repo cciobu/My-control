@@ -181,7 +181,6 @@ export default function ModulePage() {
       disconnected: "Contul Google Drive a fost deconectat.",
       invalid: "Conectarea Google a fost anulată sau sesiunea a expirat. Încearcă din nou.",
       error: "Conectarea nu s-a încheiat. Verifică dacă ai ales contul Google corect și încearcă din nou. Dacă eroarea persistă, contactează administratorul aplicației.",
-      workspace_missing: "Spațiul de lucru nu este configurat. În Supabase deschide SQL Editor și rulează migrarea supabase/migrations/202611270001_user_workspaces.sql după migrarea inițială. Aceasta creează spații și pentru conturile existente; apoi reîncarcă pagina și încearcă din nou.",
     };
     setDriveNotice(driveResult ? notices[driveResult] ?? null : null);
     fetch("/api/google-drive/status")
