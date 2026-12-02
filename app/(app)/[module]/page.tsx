@@ -185,8 +185,11 @@ export default function ModulePage() {
     };
     setDriveNotice(driveResult ? notices[driveResult] ?? null : null);
     fetch("/api/google-drive/status")
-      .then((response) => response.ok ? response.json() : { connected: false, email: null, configured: false })
-      .then(setDriveStatus)
+      .then((response) => response.json())
+      .then((status) => {
+        setDriveStatus(status);
+        if (status.configured && driveResult === "not_configured") setDriveNotice(null);
+      })
       .catch(() => setDriveStatus({ connected: false, email: null, configured: false }));
   }, [params.module, searchParams]);
 
