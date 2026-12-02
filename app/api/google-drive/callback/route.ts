@@ -52,13 +52,17 @@ export async function GET(request: NextRequest) {
 
     const expiresAt = new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000).toISOString();
     const { data: previousIntegration } = await supabase.from("google_integrations")
-      .select("refresh_token").eq("organization_id", membership.organization_id).maybeSingle();
+      .select("refresh_token,google_email").eq("organization_id", membership.organization_id).maybeSingle();
+    const refreshToken = tokens.refresh_token ?? (
+      previousIntegration?.google_email === googleProfile.email ? previousIntegration.refresh_token : null
+    );
+    if (!refreshToken) throw new Error("Google nu a returnat acces offline pentru acest cont. Reîncearcă autorizarea.");
     const { error } = await supabase
       .from("google_integrations")
       .upsert({
         organization_id: membership.organization_id,
         owner_id: auth.user.id,
-        refresh_token: tokens.refresh_token ?? previousIntegration?.refresh_token,
+        refresh_token: refreshToken,
         access_token: tokens.access_token,
         access_token_expires_at: expiresAt,
         google_email: googleProfile.email ?? null,

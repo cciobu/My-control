@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     url.searchParams.set("redirect_uri", redirectUri);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("access_type", "offline");
-    url.searchParams.set("prompt", "consent");
+    url.searchParams.set("prompt", "consent select_account");
     url.searchParams.set("scope", "openid email https://www.googleapis.com/auth/drive.file");
     url.searchParams.set("state", state);
 
@@ -34,7 +34,10 @@ export async function GET(request: Request) {
     });
     return response;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Google Drive configuration failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Google Drive OAuth could not start:", error);
+    const code = error instanceof Error && error.message.includes("environment variables are not configured")
+      ? "not_configured"
+      : "error";
+    return NextResponse.redirect(new URL(`/settings?google_drive=${code}`, request.url));
   }
 }

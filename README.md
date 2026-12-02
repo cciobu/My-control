@@ -44,4 +44,4 @@ npm run build
 npm run start
 ```
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the host environment.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the host environment. The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is also supported.

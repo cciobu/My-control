@@ -142,6 +142,7 @@ export default function ModulePage() {
   const searchParams = useSearchParams();
   const config = modules[params.module] ?? modules.personal;
   const [driveStatus, setDriveStatus] = useState<{ connected: boolean; email: string | null } | null>(null);
+  const [driveNotice, setDriveNotice] = useState<string | null>(null);
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [recordModal, setRecordModal] = useState(false);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
@@ -173,6 +174,16 @@ export default function ModulePage() {
 
   useEffect(() => {
     if (params.module !== "settings") return;
+    const driveResult = searchParams.get("google_drive");
+    const notices: Record<string, string> = {
+      not_configured: "Conectarea Google Drive nu este disponibilă încă. Administratorul aplicației trebuie să finalizeze configurarea integrării. Datele contului tău Google nu sunt necesare pentru această configurare.",
+      connected: "Contul Google Drive a fost conectat.",
+      disconnected: "Contul Google Drive a fost deconectat.",
+      invalid: "Conectarea Google a fost anulată sau sesiunea a expirat. Încearcă din nou.",
+      error: "Conectarea nu s-a încheiat. Verifică dacă ai ales contul Google corect și încearcă din nou. Dacă eroarea persistă, contactează administratorul aplicației.",
+      workspace_missing: "Contul tău nu are încă un spațiu de lucru configurat. Contactează administratorul aplicației.",
+    };
+    setDriveNotice(driveResult ? notices[driveResult] ?? null : null);
     fetch("/api/google-drive/status")
       .then((response) => response.ok ? response.json() : { connected: false, email: null })
       .then(setDriveStatus)
@@ -274,10 +285,18 @@ export default function ModulePage() {
           </div>
           <div className="card settings-card">
             <h2>Google Drive</h2>
-            <p className="settings-description">Conectează contul tău Google. MY CONTROL salvează datele doar în Drive-ul conectat la profilul tău, într-un fișier Google Sheets pentru fiecare secțiune. Fișierele se pot descărca și în format Excel.</p>
+            <p className="settings-description">Conectează propriul cont Google din aplicație. În Drive-ul conectat se creează câte o foaie pentru fiecare secțiune, iar informațiile adăugate se salvează acolo. Foile pot fi descărcate în format Excel.</p>
+            <ol className="drive-steps">
+              <li>Apasă <strong>Conectează Google Drive</strong>.</li>
+              <li>Alege contul Google în care vrei să păstrezi datele.</li>
+              <li>Verifică permisiunile cerute și apasă <strong>Continuă</strong> sau <strong>Permite</strong>.</li>
+              <li>Revino în MY CONTROL și verifică adresa contului afișată aici.</li>
+            </ol>
+            {driveNotice && <p className="storage-notice" role="status">{driveNotice}</p>}
             {driveStatus?.connected ? (
               <>
                 <p className="settings-description">Conectat: {driveStatus.email ?? "cont Google"}</p>
+                <a className="button secondary settings-action" href="/api/google-drive/auth">Conectează alt cont Google</a>
                 <form action="/api/google-drive/disconnect" method="post"><button className="button secondary settings-action" type="submit">Deconectează</button></form>
               </>
             ) : <a className="button primary settings-action" href="/api/google-drive/auth">Conectează Google Drive</a>}
